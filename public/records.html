@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>세바쿠 계산대 - 판매 기록</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-page="records">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">
+        <span>🍪 세바쿠</span>
+        <span class="brand-sub">세상을 바꾸는 쿠키</span>
+      </a>
+      <nav class="nav-menu" aria-label="주 메뉴">
+        <a href="/" class="nav-link">판매</a>
+        <a href="/records" class="nav-link active">판매 기록</a>
+        <a href="/products" class="nav-link">상품 관리</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">오늘 판매 기록</h1>
+
+    <section class="summary-grid" aria-label="오늘 매출 요약">
+      <div class="summary-card">
+        <div class="summary-label">오늘 총 매출</div>
+        <div id="today-total" class="summary-big num">0원</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-label">상품별 판매 개수</div>
+        <div id="item-counts" class="badge-list"></div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="판매 내역 목록">
+      <div class="table-wrap">
+        <table class="records-table">
+          <thead>
+            <tr>
+              <th>시간</th>
+              <th>상품</th>
+              <th class="right">수량</th>
+              <th class="right">금액</th>
+            </tr>
+          </thead>
+          <tbody id="records-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
