@@ -1,16 +1,17 @@
-# 🍪 세바쿠(세상을 바꾸는 쿠키) 계산대 웹앱
+# 🍪 세바쿠(세상을 바꾸는 쿠키) 계산대 웹앱 (Next.js)
 
-외부 라이브러리 설치나 데이터베이스 없이, Windows 기본 내장 PowerShell HTTP 서버와 순수 HTML/CSS/JS로 동작하는 쿠키 계산대(POS) 웹앱입니다.
+Next.js App Router와 서버 메모리(`globalThis`)를 사용해 만든 세바쿠 쿠키 계산대(POS) 웹앱입니다.
 
 ## 실행 방법
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\server.ps1
+```bash
+npm install
+npm run dev
 ```
 
-실행 후 브라우저에서 `http://localhost:8080` 으로 접속하세요.
+실행 후 브라우저에서 `http://localhost:3000` 으로 접속하세요.
 
 ## 화면 구성
 - **판매 (`/`)**: 상품 카드 탭으로 장바구니 담기, 수량 `+/−` 조절, 합계 계산, 판매 완료
-- **판매 기록 (`/records`)**: 오늘 총 매출, 상품별 판매 개수, 최신순 판매 내역
+- **판매 기록 (`/records`)**: 오늘 총 매출, 상품별 판매 개수, 최신순 시간·상품·수량·금액 목록
 - **상품 관리 (`/products`)**: 상품 추가 · 수정 · 삭제 (이름, 가격, 이모지)
