@@ -4,7 +4,15 @@ import { addProduct, listProducts } from "@/lib/store";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json({ products: listProducts() });
+  try {
+    const products = await listProducts();
+    return NextResponse.json({ products });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err?.message || "상품 목록을 불러오지 못했습니다." },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(request) {
@@ -21,9 +29,12 @@ export async function POST(request) {
       );
     }
 
-    const product = addProduct({ name, price: Math.floor(price), emoji });
+    const product = await addProduct({ name, price: Math.floor(price), emoji });
     return NextResponse.json({ product }, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err?.message || "잘못된 요청입니다." },
+      { status: 400 }
+    );
   }
 }

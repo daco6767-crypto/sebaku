@@ -4,7 +4,15 @@ import { createSale, getSalesSummary } from "@/lib/store";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json(getSalesSummary());
+  try {
+    const summary = await getSalesSummary();
+    return NextResponse.json(summary);
+  } catch (err) {
+    return NextResponse.json(
+      { error: err?.message || "판매 기록을 불러오지 못했습니다." },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(request) {
@@ -14,7 +22,7 @@ export async function POST(request) {
       return NextResponse.json({ error: "장바구니가 비어 있습니다." }, { status: 400 });
     }
 
-    const sale = createSale(body.items);
+    const sale = await createSale(body.items);
     return NextResponse.json({ sale }, { status: 201 });
   } catch (err) {
     return NextResponse.json(

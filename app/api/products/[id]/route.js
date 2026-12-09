@@ -23,28 +23,38 @@ export async function PUT(request, context) {
       );
     }
 
-    const updated = updateProduct(productId, { name, price: Math.floor(price), emoji });
+    const updated = await updateProduct(productId, { name, price: Math.floor(price), emoji });
     if (!updated) {
       return NextResponse.json({ error: "상품을 찾을 수 없습니다." }, { status: 404 });
     }
 
     return NextResponse.json({ product: updated });
-  } catch {
-    return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err?.message || "잘못된 요청입니다." },
+      { status: 400 }
+    );
   }
 }
 
 export async function DELETE(_request, context) {
-  const { id } = await context.params;
-  const productId = Number(id);
-  if (!Number.isInteger(productId)) {
-    return NextResponse.json({ error: "올바르지 않은 상품 ID입니다." }, { status: 400 });
-  }
+  try {
+    const { id } = await context.params;
+    const productId = Number(id);
+    if (!Number.isInteger(productId)) {
+      return NextResponse.json({ error: "올바르지 않은 상품 ID입니다." }, { status: 400 });
+    }
 
-  const deleted = deleteProduct(productId);
-  if (!deleted) {
-    return NextResponse.json({ error: "상품을 찾을 수 없습니다." }, { status: 404 });
-  }
+    const deleted = await deleteProduct(productId);
+    if (!deleted) {
+      return NextResponse.json({ error: "상품을 찾을 수 없습니다." }, { status: 404 });
+    }
 
-  return NextResponse.json({ deletedId: productId });
+    return NextResponse.json({ deletedId: productId });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err?.message || "상품 삭제 중 오류가 발생했습니다." },
+      { status: 500 }
+    );
+  }
 }
