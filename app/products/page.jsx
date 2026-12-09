@@ -7,6 +7,13 @@ const numberFmt = new Intl.NumberFormat("ko-KR");
 const formatWon = (amount) => `${numberFmt.format(Number(amount) || 0)}원`;
 
 export default function ProductsPage() {
+  const [authLoading, setAuthLoading] = useState(true);
+  const [seller, setSeller] = useState(null);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
+  const [loginError, setLoginError] = useState("");
+
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [newEmoji, setNewEmoji] = useState("🍪");
@@ -24,6 +31,7 @@ export default function ProductsPage() {
   }
 
   async function loadProducts() {
+    setLoading(true);
     const res = await fetch("/api/products", { cache: "no-store" });
     const data = await res.json();
     setProducts(data.products || []);
@@ -31,8 +39,73 @@ export default function ProductsPage() {
   }
 
   useEffect(() => {
-    loadProducts().catch(() => setLoading(false));
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => res.json())
+      .then(async (data) => {
+        if (!active) return;
+        if (data.authenticated && data.user) {
+          setSeller(data.user);
+          await loadProducts();
+        } else {
+          setSeller(null);
+          setLoading(false);
+        }
+        setAuthLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setSeller(null);
+        setAuthLoading(false);
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    setLoginError("");
+    setLoginSubmitting(true);
+
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: loginEmail.trim(),
+          password: loginPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "로그인에 실패했습니다.");
+      }
+      setSeller(data.user);
+      setLoginPassword("");
+      await loadProducts();
+      showToast("판매자로 로그인되었습니다.");
+    } catch (err) {
+      setLoginError(err.message);
+    } finally {
+      setLoginSubmitting(false);
+    }
+  }
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    setSeller(null);
+    setProducts([]);
+    setEditingId(null);
+    showToast("로그아웃되었습니다.");
+  }
+
+  function handleUnauthorized() {
+    setSeller(null);
+    setEditingId(null);
+    showToast("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+  }
 
   async function handleAdd(e) {
     e.preventDefault();
@@ -53,6 +126,10 @@ export default function ProductsPage() {
           emoji: newEmoji,
         }),
       });
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "추가에 실패했습니다.");
       setNewName("");
@@ -88,6 +165,10 @@ export default function ProductsPage() {
           emoji: editEmoji,
         }),
       });
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "수정에 실패했습니다.");
       setEditingId(null);
@@ -101,6 +182,10 @@ export default function ProductsPage() {
   async function handleDelete(id) {
     try {
       const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "삭제에 실패했습니다.");
       await loadProducts();
@@ -110,9 +195,87 @@ export default function ProductsPage() {
     }
   }
 
+  if (authLoading) {
+    return (
+      <>
+        <h1 className="page-title">상품 관리</h1>
+        <section className="card">
+          <div className="cart-empty">로그인 상태를 확인하는 중...</div>
+        </section>
+      </>
+    );
+  }
+
+  if (!seller) {
+    return (
+      <>
+        <h1 className="page-title">상품 관리</h1>
+        <section className="card auth-card" aria-label="판매자 로그인">
+          <h2 style={{ margin: "0 0 8px", fontSize: "1.2rem", fontWeight: 800 }}>
+            🔐 판매자 로그인
+          </h2>
+          <p className="auth-desc">
+            상품 추가·수정·삭제는 로그인한 판매자만 이용할 수 있습니다.
+          </p>
+
+          <form className="auth-form" onSubmit={handleLogin}>
+            <div className="field">
+              <label htmlFor="seller-email">이메일</label>
+              <input
+                id="seller-email"
+                type="email"
+                className="input"
+                placeholder="seller@example.com"
+                autoComplete="email"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="seller-password">비밀번호</label>
+              <input
+                id="seller-password"
+                type="password"
+                className="input"
+                placeholder="비밀번호를 입력하세요"
+                autoComplete="current-password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            {loginError && <div className="auth-error">{loginError}</div>}
+
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={loginSubmitting}
+            >
+              {loginSubmitting ? "로그인 중..." : "판매자 로그인"}
+            </button>
+          </form>
+        </section>
+        {toast && <div className="toast">{toast}</div>}
+      </>
+    );
+  }
+
   return (
     <>
-      <h1 className="page-title">상품 관리</h1>
+      <div className="auth-header-row">
+        <h1 className="page-title" style={{ margin: 0 }}>
+          상품 관리
+        </h1>
+        <div className="auth-user-bar">
+          <span className="auth-badge">👤 {seller.email}</span>
+          <button type="button" className="btn-outline" onClick={handleLogout}>
+            로그아웃
+          </button>
+        </div>
+      </div>
 
       <section className="card" aria-label="상품 추가">
         <form className="form-row" onSubmit={handleAdd}>

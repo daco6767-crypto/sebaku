@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getSellerSession, setAuthCookies } from "@/lib/auth";
 import { addProduct, listProducts } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,11 @@ export async function GET() {
 
 export async function POST(request) {
   try {
+    const session = await getSellerSession();
+    if (!session) {
+      return NextResponse.json({ error: "판매자 로그인이 필요합니다." }, { status: 401 });
+    }
+
     const body = await request.json();
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const emoji = typeof body.emoji === "string" && body.emoji.trim() ? body.emoji.trim() : "🍪";
@@ -29,8 +35,15 @@ export async function POST(request) {
       );
     }
 
-    const product = await addProduct({ name, price: Math.floor(price), emoji });
-    return NextResponse.json({ product }, { status: 201 });
+    const product = await addProduct(
+      { name, price: Math.floor(price), emoji },
+      session.accessToken
+    );
+    const response = NextResponse.json({ product }, { status: 201 });
+    if (session.refreshedSession) {
+      setAuthCookies(response, session.refreshedSession);
+    }
+    return response;
   } catch (err) {
     return NextResponse.json(
       { error: err?.message || "잘못된 요청입니다." },
